@@ -1,0 +1,21 @@
+fileFormatVersion: 2
+guid: 9937a9b1aae9cf542a9389dd0168ae5f
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - menuPanel: {instanceID: 0}
+  - rulesPanel: {instanceID: 0}
+  - MusicPlayer: {instanceID: 0}
+  - VictoryMusic: {instanceID: 0}
+  - victoryPanel: {instanceID: 0}
+  - victoryTimeText: {instanceID: 0}
+  - victoryBestText: {instanceID: 0}
+  - newRecordTag: {instanceID: 0}
+  - bestBadge: {instanceID: 0}
+  - bestBadgeText: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,285 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15a03fe868c845318307a59278d33fcd, type: 3}
+  m_Name: SoundLibrary
+  m_EditorClassIdentifier: 
+  minDistance: 5
+  maxDistance: 50
+  rolloffMode: 1
+  sfxMixerGroup: {fileID: 0}
+  musicMixerGroup: {fileID: 0}
+  sounds:
+  - name: Gunshot
+    id: 1
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.93, y: 1.07}
+    spatialBlend: 1
+    cooldown: 0.04
+    maxSimultaneous: 8
+    playWhilePaused: 0
+  - name: GunEmpty
+    id: 2
+    clips: []
+    volume: 0.7
+    pitchRange: {x: 0.97, y: 1.03}
+    spatialBlend: 1
+    cooldown: 0.1
+    maxSimultaneous: 2
+    playWhilePaused: 0
+  - name: Reload
+    id: 3
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 1
+    cooldown: 0.1
+    maxSimultaneous: 2
+    playWhilePaused: 0
+  - name: WeaponSwitch
+    id: 4
+    clips: []
+    volume: 0.7
+    pitchRange: {x: 0.98, y: 1.02}
+    spatialBlend: 1
+    cooldown: 0.1
+    maxSimultaneous: 2
+    playWhilePaused: 0
+  - name: MeleeSwing
+    id: 5
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 0.9, y: 1.1}
+    spatialBlend: 1
+    cooldown: 0.05
+    maxSimultaneous: 4
+    playWhilePaused: 0
+  - name: MeleeHit
+    id: 6
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.9, y: 1.1}
+    spatialBlend: 1
+    cooldown: 0.05
+    maxSimultaneous: 4
+    playWhilePaused: 0
+  - name: BulletImpact
+    id: 7
+    clips: []
+    volume: 0.5
+    pitchRange: {x: 0.85, y: 1.15}
+    spatialBlend: 1
+    cooldown: 0.03
+    maxSimultaneous: 6
+    playWhilePaused: 0
+  - name: Footstep
+    id: 8
+    clips: []
+    volume: 0.45
+    pitchRange: {x: 0.9, y: 1.1}
+    spatialBlend: 1
+    cooldown: 0.08
+    maxSimultaneous: 3
+    playWhilePaused: 0
+  - name: Jump
+    id: 9
+    clips: []
+    volume: 0.7
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    cooldown: 0.1
+    maxSimultaneous: 2
+    playWhilePaused: 0
+  - name: Land
+    id: 10
+    clips: []
+    volume: 0.7
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    cooldown: 0.1
+    maxSimultaneous: 2
+    playWhilePaused: 0
+  - name: PlayerHurt
+    id: 11
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    cooldown: 0.2
+    maxSimultaneous: 2
+    playWhilePaused: 0
+  - name: PlayerDeath
+    id: 12
+    clips: []
+    volume: 1
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 1
+    cooldown: 0.5
+    maxSimultaneous: 1
+    playWhilePaused: 0
+  - name: EnemyHurt
+    id: 20
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 0.9, y: 1.1}
+    spatialBlend: 1
+    cooldown: 0.06
+    maxSimultaneous: 4
+    playWhilePaused: 0
+  - name: EnemyDeath
+    id: 21
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.9, y: 1.1}
+    spatialBlend: 1
+    cooldown: 0.05
+    maxSimultaneous: 4
+    playWhilePaused: 0
+  - name: EnemyMeleeAttack
+    id: 22
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 0.9, y: 1.1}
+    spatialBlend: 1
+    cooldown: 0.05
+    maxSimultaneous: 4
+    playWhilePaused: 0
+  - name: EnemyHeavyAttack
+    id: 23
+    clips: []
+    volume: 1
+    pitchRange: {x: 0.85, y: 0.95}
+    spatialBlend: 1
+    cooldown: 0.05
+    maxSimultaneous: 3
+    playWhilePaused: 0
+  - name: EnemyShoot
+    id: 24
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 0.93, y: 1.07}
+    spatialBlend: 1
+    cooldown: 0.04
+    maxSimultaneous: 6
+    playWhilePaused: 0
+  - name: EnemyFootstep
+    id: 25
+    clips: []
+    volume: 0.35
+    pitchRange: {x: 0.9, y: 1.1}
+    spatialBlend: 1
+    cooldown: 0.05
+    maxSimultaneous: 4
+    playWhilePaused: 0
+  - name: EnemyAlert
+    id: 26
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    cooldown: 0.3
+    maxSimultaneous: 2
+    playWhilePaused: 0
+  - name: Heal
+    id: 40
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 1
+    cooldown: 0.1
+    maxSimultaneous: 2
+    playWhilePaused: 0
+  - name: ItemPickup
+    id: 41
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 1
+    cooldown: 0.05
+    maxSimultaneous: 3
+    playWhilePaused: 0
+  - name: LevelExit
+    id: 42
+    clips: []
+    volume: 1
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 0
+    cooldown: 0.5
+    maxSimultaneous: 1
+    playWhilePaused: 0
+  - name: UIClick
+    id: 60
+    clips: []
+    volume: 0.7
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 0
+    cooldown: 0.05
+    maxSimultaneous: 2
+    playWhilePaused: 1
+  - name: UIHover
+    id: 61
+    clips: []
+    volume: 0.4
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 0
+    cooldown: 0.05
+    maxSimultaneous: 2
+    playWhilePaused: 1
+  - name: GameOverJingle
+    id: 62
+    clips: []
+    volume: 1
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 0
+    cooldown: 0.5
+    maxSimultaneous: 1
+    playWhilePaused: 1
+  - name: VictoryJingle
+    id: 63
+    clips: []
+    volume: 1
+    pitchRange: {x: 1, y: 1}
+    spatialBlend: 0
+    cooldown: 0.5
+    maxSimultaneous: 1
+    playWhilePaused: 1
+  music:
+  - name: MainMenu
+    id: 1
+    clip: {fileID: 0}
+    volume: 0.5
+    loop: 1
+  - name: Rules
+    id: 2
+    clip: {fileID: 0}
+    volume: 0.5
+    loop: 1
+  - name: Level
+    id: 3
+    clip: {fileID: 0}
+    volume: 0.5
+    loop: 1
+  - name: Combat
+    id: 4
+    clip: {fileID: 0}
+    volume: 0.5
+    loop: 1
+  - name: Victory
+    id: 5
+    clip: {fileID: 0}
+    volume: 0.5
+    loop: 1
+  - name: GameOver
+    id: 6
+    clip: {fileID: 0}
+    volume: 0.5
+    loop: 1
