@@ -5,7 +5,7 @@ using UnityEngine.AI;
 namespace FinalDemo.Enemies
 {
     /// <summary>
-    /// 遠程敵人 (Enemy_Ranged，預計做成蜘蛛)。
+    /// 遠程敵人 (Enemy_Ranged，噴酸蟲)。
     ///
     /// 依玩家距離切換行為：
     ///   距離 > shootRange，或看不到玩家      → 靠近
