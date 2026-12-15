@@ -8,6 +8,11 @@ public class ChangeWeapon : MonoBehaviour
     [Range(0, 1)] public int weaponType = 0;
     public bool equipImmediately = true;
 
+    [Header("Weapon Inventory")]
+    [Tooltip("0 = automatic (melee 1, ranged 2 + skin).")]
+    [Range(0, 9)] public int inventorySlot = 0;
+    public AmmoType ammoType = AmmoType.SMG;
+
     [Header("Melee Weapon")]
     [Min(0f)] public float meleeDamage = 20f;
     [Min(0.01f)] public float meleeRange = 2f;
@@ -46,6 +51,16 @@ public class ChangeWeapon : MonoBehaviour
         // Prevent duplicate pickups.
         pickedUp = true;
 
+        WeaponInventory inventory =
+            playerAttack.GetComponent<WeaponInventory>();
+
+        if (inventory != null)
+        {
+            GiveToInventory(inventory);
+            Destroy(gameObject);
+            return;
+        }
+
         if (weaponType == 0)
         {
             playerAttack.meleeWeaponChange(
@@ -83,5 +98,45 @@ public class ChangeWeapon : MonoBehaviour
         }
 
         Destroy(gameObject);
+    }
+
+    private void GiveToInventory(WeaponInventory inventory)
+    {
+        WeaponDefinition def;
+
+        if (weaponType == 0)
+        {
+            def = WeaponDefinition.CreateRuntimeMelee(
+                gameObject.name,
+                inventorySlot > 0 ? inventorySlot : 1,
+                meleeDamage,
+                meleeRange,
+                meleeAngle,
+                meleeCooldown,
+                meleeWeaponSkin,
+                meleeHeightTolerance
+            );
+        }
+        else
+        {
+            def = WeaponDefinition.CreateRuntimeRanged(
+                gameObject.name,
+                inventorySlot > 0 ? inventorySlot : 2 + rangedWeaponSkin,
+                ammoType,
+                rangedDamage,
+                rangedRange,
+                rangedIsAuto,
+                rangedCooldown,
+                rangedTotalAmmo,
+                rangedReloadTime,
+                rangedWeaponSkin
+            );
+        }
+
+        def.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        inventory.AddWeapon(def, rangedCurrentAmmo, equipImmediately);
+
+        if (weaponType == 1 && rangedStorageAmmo > 0)
+            inventory.AddAmmo(ammoType, rangedStorageAmmo);
     }
 }
