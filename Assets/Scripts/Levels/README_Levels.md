@@ -32,15 +32,15 @@ Hand edits made in those scenes are lost on rebuild. If you need to place someth
 | 3 生科館 | 16 + boss | 900 + 1200 | 5 | 巨角蟲后 (boss) on the roof |
 
 Rules kept by `LevelDesignTests` (Test Runner > EditMode):
-- **Safe arrival:** no enemy starts within its detection range (+1 m) of the arrival elevator. Enemies notice the player by horizontal distance only, through walls and floors, so this also covers the floors above and below.
-- **Rising difficulty:** total enemy HP goes up from Level 1 to 2 to 3, and every level has a medkit.
+- **Safe arrival:** no enemy can get within its detection range (+1 m) of the arrival elevator, even at the far end of its patrol (`patrolRadius` + 2 m NavMesh snap). Enemies notice the player by horizontal distance only, through walls and floors, so this also covers the floors above and below. The builder's `KeepArrivalQuiet` shrinks or switches off the patrol of enemies that would break this (Level 1: 1, Level 2: 6, Level 3: 14 of 16), so in Level 3 most bugs wait in place until you come near. `Arrival_StaysQuietWithLiveEnemies` checks it with live enemies for 6 seconds.
+- **Rising difficulty:** total enemy HP, boss included, goes up from Level 1 to 2 to 3, and every level has a medkit. Level 3's regular bugs (900 HP) are slightly lighter than Level 2's (990) on purpose, so players reach the boss with health and ammo left.
 - **Gradual types:** Level 1 has only grunts, minions and ranged bugs; brute and toxic arrive in Level 2; the boss only in Level 3.
 
 These tests check structure. Whether it actually feels fair is decided by playtests.
 
 ## Level design rules
 - **Red = cover.** Every waist-high object that blocks bullets is red; the rules screen teaches "躲到紅色掩體後". Keep new cover red.
-- **Green = the way out.** Green floor arrows follow the real NavMesh path from the arrival elevator to the departure elevator. The elevator light is red while locked and green when ready.
+- **Green = the way out.** Green floor arrows follow the real NavMesh path from the arrival elevator to the departure elevator. The departure elevator's light is red while locked and turns green when it is ready; the arrival elevator is always green.
 - Doorways 4 m, corridors ≥ 3.5 m, stairs 3 m wide, floors 4 m apart (NavMesh agent radius 0.5).
 
 ## How to hook things up

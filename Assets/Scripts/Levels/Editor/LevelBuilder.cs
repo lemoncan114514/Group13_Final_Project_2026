@@ -121,6 +121,7 @@ public static partial class LevelBuilder
             cam.backgroundColor = new Color(0.055f, 0.04f, 0.11f);
         }
         MakeEventSystem();
+        KeepArrivalQuiet();
 
         string path = SceneDir + name + ".unity";
         var scene = EditorSceneManager.GetActiveScene();
@@ -563,7 +564,7 @@ public static partial class LevelBuilder
                 Txt(key, "Label", k, k.Length > 1 ? 32 : 44, Color.black, 0, 0, w, 96, TextAnchor.MiddleCenter);
                 kx += w * 0.72f + 10;
             }
-            Txt(c2, "Action", row.label, 36, Color.black, Mathf.Max(kx + 14, 250), ry + 12, 280, 50, TextAnchor.UpperLeft);
+            Txt(c2, "Action", row.label, 36, Color.black, Mathf.Max(kx + 14, 250), ry + 12, 260, 50, TextAnchor.UpperLeft);
             ry += 76;
         }
         // card 3: bugs & supplies (names from Assets/Scripts/Enemies/README_Enemies.md).
@@ -577,7 +578,7 @@ public static partial class LevelBuilder
             ("icon_bug_ranged", Color.white, "噴酸蟲", "遠距吐酸，躲到紅色掩體後"),
             ("icon_bug_brute", new Color(0.55f, 1f, 0.45f), "放屁蟲", "會噴毒霧，別站在綠霧裡"),
             ("icon_bug_brute", new Color(0.8f, 0.5f, 1f), "巨角蟲后", "頂樓魔王，打倒牠電梯才開"),
-            ("icon_medkit", Color.white, "醫療包／彈藥", "碰到就回血、補子彈"),
+            ("icon_medkit", Color.white, "醫療包／彈藥", "醫療包回血，彈藥補子彈"),
         };
         float fy = 112;
         foreach (var f in foes)

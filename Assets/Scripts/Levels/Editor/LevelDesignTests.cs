@@ -28,8 +28,9 @@ public class LevelDesignTests
         { "Level3", new[] { "Enemy_Grunt", "Enemy_Minion", "Enemy_Ranged", "Enemy_Brute", "Enemy_Toxic", "Enemy_Boss" } },
     };
 
-    // Enemies aggro on horizontal distance only (EnemyBase.DistanceToTarget ignores walls and floors),
-    // so nobody may start within detection range (+1 m) of the arrival elevator.
+    // Enemies aggro on horizontal distance only (EnemyBase.DistanceToTarget ignores walls and floors), and a
+    // patrolling enemy can wander patrolRadius + LevelBuilder.PatrolSnap from where it was placed. So the worst
+    // case of every enemy must stay 1 m outside detection range of the arrival elevator.
     [TestCase("Level1")]
     [TestCase("Level2")]
     [TestCase("Level3")]
@@ -41,11 +42,14 @@ public class LevelDesignTests
         var tooClose = new List<string>();
         foreach (var enemy in Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
         {
-            float range = new SerializedObject(enemy).FindProperty("detectionRange").floatValue;
+            var so = new SerializedObject(enemy);
+            float range = so.FindProperty("detectionRange").floatValue;
+            float wander = so.FindProperty("enablePatrol").boolValue
+                ? so.FindProperty("patrolRadius").floatValue + LevelBuilder.PatrolSnap : 0f;
             Vector3 d = enemy.transform.position - spawn;
             d.y = 0f;
-            if (d.magnitude < range + 1f)
-                tooClose.Add($"{enemy.name} at {d.magnitude:0.0} m (detects at {range} m)");
+            if (d.magnitude - wander < range + 1f)
+                tooClose.Add($"{enemy.name} at {d.magnitude:0.0} m, wanders {wander} m, detects at {range} m");
         }
 
         Assert.IsEmpty(tooClose, level + ": enemies that notice the player inside the arrival elevator");
@@ -87,23 +91,44 @@ public class LevelDesignTests
             .Any(e => PrefabUtility.GetCorrespondingObjectFromSource(e.gameObject)?.name == "Enemy_Boss"), "Level3 needs the boss");
     }
 
+    // Live check of the rule above: every enemy active, the player waits at the arrival until the doors have been
+    // open for a few seconds. Nobody may notice the player and the player takes no damage.
+    [UnityTest]
+    public IEnumerator Arrival_StaysQuietWithLiveEnemies([Values("Level1", "Level2", "Level3")] string level)
+    {
+        EditorSceneManager.OpenScene(ScenePath + level + ".unity");
+        yield return new EnterPlayMode();
+        EditorApplication.isPaused = false;
+
+        float end = Time.realtimeSinceStartup + 6f; // fade-in 0.6 s + doors 0.8 s + about 4.5 s to look around
+        while (Time.realtimeSinceStartup < end) yield return null;
+
+        var health = Object.FindAnyObjectByType<PlayerHealth>();
+        Assert.IsEmpty(EnemiesWithAggro(), level + ": enemies noticed the player at the arrival");
+        Assert.AreEqual(health.MaxHealth, health.CurrentHealth, level + ": player took damage at the arrival");
+        yield return new ExitPlayMode();
+    }
+
     // The real player path: menu Start button -> controllable player in Level1 -> victory screen back in the menu.
     // The smoke tests start inside a level, so they never press Start or reach the victory screen.
     [UnityTest]
     public IEnumerator Menu_StartReachesPlayableLevel1_ThenVictoryShows()
     {
+        EditorSceneManager.OpenScene(ScenePath + "MainMenu.unity");
+        yield return new EnterPlayMode();
+        EditorApplication.isPaused = false;
+
+        // Read after entering play mode: the domain reload there would reset anything saved before it.
         const string BestKey = "BugOut_BestTime";
         bool hadBest = PlayerPrefs.HasKey(BestKey);
         float best = PlayerPrefs.GetFloat(BestKey);
         try
         {
-            EditorSceneManager.OpenScene(ScenePath + "MainMenu.unity");
-            yield return new EnterPlayMode();
-            EditorApplication.isPaused = false;
             yield return WaitFor(() => !SceneFader.IsFading, 5f, "menu fade-in never finished");
 
             var menu = Object.FindAnyObjectByType<MainMenu>();
             Assert.IsNotNull(menu.MusicPlayer, "MainMenu.MusicPlayer is not wired (victory screen would throw)");
+            Assert.IsNotNull(menu.MusicPlayer.clip, "menu music clip is missing");
             Assert.IsNotNull(menu.VictoryMusic, "MainMenu.VictoryMusic is not wired");
 
             var start = Object.FindObjectsByType<Button>(FindObjectsSortMode.None).First(b => b.isActiveAndEnabled &&
@@ -122,7 +147,6 @@ public class LevelDesignTests
             SceneFader.Load("MainMenu");
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu" && !SceneFader.IsFading, 8f, "did not return to the menu");
             Assert.IsTrue(Object.FindAnyObjectByType<MainMenu>().victoryPanel.activeSelf, "victory screen not shown");
-            yield return new ExitPlayMode();
         }
         finally
         {
@@ -130,6 +154,22 @@ public class LevelDesignTests
             if (hadBest) PlayerPrefs.SetFloat(BestKey, best);
             else PlayerPrefs.DeleteKey(BestKey);
         }
+        yield return new ExitPlayMode();
+    }
+
+    // A failed assert skips the test's own ExitPlayMode; leave play mode here so the next test starts clean.
+    [UnityTearDown]
+    public IEnumerator LeavePlayMode()
+    {
+        if (EditorApplication.isPlaying) yield return new ExitPlayMode();
+    }
+
+    // Kept out of the test body: entering play mode reloads the domain, which drops variables captured by lambdas there.
+    static List<string> EnemiesWithAggro()
+    {
+        var aggro = typeof(EnemyBase).GetField("hasAggro", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        return Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None)
+            .Where(e => (bool)aggro.GetValue(e)).Select(e => e.name).ToList();
     }
 
     static IEnumerator WaitFor(Func<bool> done, float timeout, string failure)

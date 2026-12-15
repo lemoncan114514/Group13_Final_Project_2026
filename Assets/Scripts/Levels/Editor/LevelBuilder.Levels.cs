@@ -1,3 +1,4 @@
+using FinalDemo.Enemies;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -209,7 +210,7 @@ public static partial class LevelBuilder
         Pickup(WeaponSystemBuilder.SmgAmmo, 14, 30);
         PlaceMedkit(-14.5f, 26);
         // Level 3 mixes every type before the boss. The floors are small, so the ranged bugs (30 m detection)
-        // sit in the far corners to keep the arrival elevator quiet.
+        // sit in the far corners, and KeepArrivalQuiet limits the patrol of the bugs near the arrival.
         Enemy(gruntPrefab, 4, 19);
         Enemy(minionPrefab, -4, 20); Enemy(minionPrefab, -2, 28); Enemy(minionPrefab, 4, 29); Enemy(minionPrefab, 9, 20);
         Enemy(gruntPrefab, -12, 14); Enemy(rangedPrefab, 12, 31); Enemy(toxicPrefab, 2, 30);
@@ -267,6 +268,31 @@ public static partial class LevelBuilder
         go.transform.rotation = Quaternion.Euler(0, 180f, 0);
         PrefabUtility.RecordPrefabInstancePropertyModifications(go.transform);
         return go;
+    }
+
+    // A patrolling enemy wanders up to patrolRadius from where it was placed, plus up to PatrolSnap m when its
+    // target point is snapped to the NavMesh (EnemyBase.TryPickPatrolPoint). Near the arrival elevator that walks it
+    // into detection range seconds after the doors open, so shrink its patrol, or keep it still, until its worst
+    // case stays 1 m outside detection range. LevelDesignTests checks the same rule.
+    public const float PatrolSnap = 2f;
+
+    static void KeepArrivalQuiet()
+    {
+        var spawn = Object.FindObjectOfType<PlayerSpawn>();
+        if (spawn == null) return;
+        foreach (var enemy in Object.FindObjectsOfType<EnemyBase>())
+        {
+            var so = new SerializedObject(enemy);
+            var patrol = so.FindProperty("enablePatrol");
+            var radius = so.FindProperty("patrolRadius");
+            Vector3 d = enemy.transform.position - spawn.transform.position;
+            d.y = 0f;
+            float room = d.magnitude - so.FindProperty("detectionRange").floatValue - PatrolSnap - 1f;
+            if (!patrol.boolValue || radius.floatValue <= room) continue;
+            if (room >= 2f) radius.floatValue = room;
+            else patrol.boolValue = false;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
     }
 
     static GameObject Pickup(GameObject prefab, float x, float z, float y = 0f)
