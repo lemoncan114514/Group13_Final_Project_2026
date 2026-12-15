@@ -60,10 +60,10 @@ public static partial class LevelBuilder
         Pickup(WeaponSystemBuilder.PistolAmmo, 14, 30);
         PlaceMedkit(22, 30);
         Pickup(WeaponSystemBuilder.PistolAmmo, 18.5f, 37);
-        Enemy(gruntPrefab, 0, 13);
-        Enemy(minionPrefab, -8, 27); Enemy(minionPrefab, -6, 32); Enemy(minionPrefab, 8, 30);
-        Enemy(gruntPrefab, -12, 30); Enemy(gruntPrefab, 6, 41);
-        Enemy(brutePrefab, -2, 34);
+        // Level 1 teaches: only grunts and minions on the ground floor, then one ranged bug at a time upstairs.
+        // No brute or toxic bug yet (they arrive in Level 2). See LevelDesignTests for the rules.
+        Enemy(minionPrefab, -8, 27); Enemy(minionPrefab, -6, 32); Enemy(minionPrefab, 8, 34);
+        Enemy(gruntPrefab, -12, 30); Enemy(gruntPrefab, 8, 30);
         Enemy(gruntPrefab, 21, 35);
 
         SetStory(1);
@@ -72,9 +72,8 @@ public static partial class LevelBuilder
         Pickup(WeaponSystemBuilder.SmgAmmo, 18, 45);
         PlaceMedkit(-20, 64);
         Pickup(WeaponSystemBuilder.SmgAmmo, 0, 54);
-        Enemy(rangedPrefab, -4, 41); Enemy(rangedPrefab, 13, 34);
-        Enemy(toxicPrefab, 22, 42); Enemy(minionPrefab, 19, 38); Enemy(minionPrefab, 24, 44);
-        Enemy(gruntPrefab, -10, 48);
+        Enemy(rangedPrefab, -4, 41);
+        Enemy(gruntPrefab, 22, 42); Enemy(minionPrefab, 19, 38); Enemy(minionPrefab, 24, 44);
         Enemy(gruntPrefab, -16, 62); Enemy(gruntPrefab, -3, 57); Enemy(rangedPrefab, -10, 57);
         DepartureElevator(-10, 64f, 180f, "Level2");
 
@@ -132,7 +131,8 @@ public static partial class LevelBuilder
         Pickup(WeaponSystemBuilder.PistolAmmo, 0, 16);
         PlaceMedkit(-26, 15);
         Pickup(WeaponSystemBuilder.Mp5Pickup, -22, 23);
-        Enemy(gruntPrefab, 0, 12);
+        // Level 2 adds the brute (centre of the hall) and the toxic bug.
+        Enemy(gruntPrefab, 0, 20);
         Enemy(minionPrefab, -8, 19); Enemy(minionPrefab, -6, 22.5f); Enemy(minionPrefab, 9, 19);
         Enemy(toxicPrefab, 8, 22.5f);
         Enemy(rangedPrefab, -25, 22);
@@ -144,10 +144,10 @@ public static partial class LevelBuilder
         Pickup(WeaponSystemBuilder.SmgAmmo, 8, 64);
         Enemy(rangedPrefab, -8, 50, 1.2f); Enemy(rangedPrefab, 4, 52, 1.2f);
         Enemy(brutePrefab, -2.5f, 35);
-        Enemy(gruntPrefab, -8.5f, 30); Enemy(gruntPrefab, 8.5f, 38); Enemy(gruntPrefab, 13, 28);
-        Enemy(minionPrefab, -13, 38); Enemy(minionPrefab, 3.5f, 30); Enemy(minionPrefab, -7, 43); Enemy(minionPrefab, 12, 48);
+        Enemy(gruntPrefab, -8.5f, 30); Enemy(gruntPrefab, 8.5f, 38);
+        Enemy(minionPrefab, -13, 38); Enemy(minionPrefab, 3.5f, 30); Enemy(minionPrefab, 12, 48);
         Enemy(toxicPrefab, 14, 50);
-        Enemy(brutePrefab, 13, 59);
+        Enemy(gruntPrefab, 10, 59); Enemy(gruntPrefab, 17, 59);
         DepartureElevator(13, 64f, 180f, "Level3");
 
         EndLevel("Level2", new Vector3(0, 0, 35));
@@ -208,17 +208,19 @@ public static partial class LevelBuilder
         Pickup(WeaponSystemBuilder.PistolAmmo, -14, 12);
         Pickup(WeaponSystemBuilder.SmgAmmo, 14, 30);
         PlaceMedkit(-14.5f, 26);
-        Enemy(gruntPrefab, 0, 13);
+        // Level 3 mixes every type before the boss. The floors are small, so the ranged bugs (30 m detection)
+        // sit in the far corners to keep the arrival elevator quiet.
+        Enemy(gruntPrefab, 4, 19);
         Enemy(minionPrefab, -4, 20); Enemy(minionPrefab, -2, 28); Enemy(minionPrefab, 4, 29); Enemy(minionPrefab, 9, 20);
-        Enemy(gruntPrefab, -12, 14); Enemy(rangedPrefab, -12, 24); Enemy(toxicPrefab, 2, 30);
+        Enemy(gruntPrefab, -12, 14); Enemy(rangedPrefab, 12, 31); Enemy(toxicPrefab, 2, 30);
 
         SetStory(1);
-        PlaceMedkit(14, 30);
+        PlaceMedkit(14, 26);
         Pickup(WeaponSystemBuilder.SmgAmmo, -4, 30);
         Pickup(WeaponSystemBuilder.PistolAmmo, 14, 11.5f);
         PlaceMedkit(-12, 12);
-        Enemy(rangedPrefab, 4, 29.5f); Enemy(rangedPrefab, 10, 12); Enemy(brutePrefab, 6, 21); Enemy(minionPrefab, 0, 14);
-        Enemy(toxicPrefab, -8, 13); Enemy(toxicPrefab, -5, 29); Enemy(minionPrefab, -10, 21); Enemy(minionPrefab, -4, 18);
+        Enemy(rangedPrefab, 13, 30.5f); Enemy(rangedPrefab, -13, 31); Enemy(brutePrefab, 6, 23); Enemy(minionPrefab, 4, 20);
+        Enemy(toxicPrefab, -10, 18); Enemy(toxicPrefab, -5, 29); Enemy(minionPrefab, -10, 21); Enemy(minionPrefab, -4, 19);
 
         SetStory(2);
         PlaceMedkit(-14, 41); PlaceMedkit(14, 41);

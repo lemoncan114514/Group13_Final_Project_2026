@@ -10,8 +10,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.ProBuilder;
 using UnityEngine.UI;
 
-// Generates the MainMenu / Level1 / Level2 scenes, level prefabs and materials.
-// Menu: Tools > Levels > Build All.  WARNING: overwrites those three scenes.
+// Generates the MainMenu / Level1 / Level2 / Level3 scenes, level prefabs and materials.
+// Menu: Tools > Levels > Build All.  WARNING: overwrites those four scenes (Build Levels 1-3 keeps the menu).
 // Level geometry is ProBuilder meshes, so it can be edited by hand afterwards with the ProBuilder tools.
 // Menu layout mirrors the Figma file "蟲出清大 BUG OUT! — UI (Group 13)" (frames 01 Title / 02 Rules / 03 Victory);
 // its sprites live in Assets/Materials/Levels/UI (exported from that file's Assets section).
@@ -22,7 +22,7 @@ public static partial class LevelBuilder
     const string PrefabDir = "Assets/Prefabs/Levels/";
     const string SceneDir = "Assets/Scenes/";
     const float WallThickness = 0.5f;
-    const float CoverHeight = 1.1f;   // low cover: blocks bullets, does not block the top-down view
+    const float CoverHeight = 1.1f;   // waist-high cover: crouch-height for bullets, the player can still see over it
     const float PillarHeight = 3f;
     static readonly float[] Solid = new float[0];
 
@@ -476,13 +476,17 @@ public static partial class LevelBuilder
 
     static void BuildMainMenu()
     {
-        font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); // Unity 6 name of the built-in Arial
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         var cam = Camera.main;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = Ink;
 
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        // Menu music, first added by hand in the integrated scene; built here so Build All keeps it.
+        var bgm = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Materials/Audio/Music/BGM_MainMenu.ogg");
+        var music = new GameObject("Music Player").AddComponent<AudioSource>();
+        music.clip = bgm;
         var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
         var scaler = canvasGo.GetComponent<CanvasScaler>();
@@ -490,6 +494,8 @@ public static partial class LevelBuilder
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
         var menu = canvasGo.AddComponent<MainMenu>();
+        menu.MusicPlayer = music; // ShowVictory swaps this source to the victory track
+        menu.VictoryMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Materials/Audio/Music/BGM_Victory.ogg");
         var canvas = (RectTransform)canvasGo.transform;
 
         // ---- 01 Title
@@ -532,49 +538,54 @@ public static partial class LevelBuilder
         var c1 = Card(rs, "GoalCard", "ui_card", 120, 220, 540, 680);
         CardHeader(c1, "目標", "GOAL");
         Img(c1, "ExitIcon", Spr("icon_exit"), 40, 120, 150, 150, Color.white);
-        Txt(c1, "Goal", "擊倒變異蟲，\n找到綠色的\n「安全出口」！", 38, Color.black, 210, 126, 310, 170, TextAnchor.UpperLeft);
+        Txt(c1, "Goal", "擊倒變異蟲，\n搭上亮綠燈的\n電梯逃出去！", 38, Color.black, 210, 126, 310, 170, TextAnchor.UpperLeft);
         Txt(c1, "Arrows", "跟著地上的綠色箭頭走\n就不會迷路。", 32, Purple, 40, 330, 470, 100, TextAnchor.UpperLeft, false);
         Img(c1, "Flask", Spr("icon_flask"), 40, 470, 96, 96, Color.white);
-        Txt(c1, "Route", "化工實驗室\n→ 綜合大講堂\n→ 逃出清大！", 34, Color.black, 160, 456, 360, 150, TextAnchor.UpperLeft);
-        // card 2: controls (core set from the concept doc)
+        Txt(c1, "Route", "化工館\n→ 綜合大講堂\n→ 生科館頂樓\n→ 逃出清大！", 34, Color.black, 160, 446, 360, 190, TextAnchor.UpperLeft);
+        // card 2: controls (first-person bindings from Assets/Scripts/Player/PlayerInputSystem.inputactions)
         var c2 = Card(rs, "ControlsCard", "ui_card", 690, 220, 540, 680);
         CardHeader(c2, "操作", "CONTROLS");
         var rows = new (string[] keys, string label)[]
         {
-            (new[] { "W", "A", "S", "D" }, "移動"), (new[] { "mouse" }, "瞄準"), (new[] { "左鍵" }, "射擊／近戰"),
-            (new[] { "右鍵" }, "重擊／特殊射擊"), (new[] { "滾輪" }, "切換武器"), (new[] { "R" }, "換彈"),
+            (new[] { "W", "A", "S", "D" }, "移動"), (new[] { "mouse" }, "轉視角／瞄準"), (new[] { "左鍵" }, "射擊／揮棒"),
+            (new[] { "1~9", "滾輪" }, "換武器"), (new[] { "R" }, "換彈"), (new[] { "空白鍵" }, "跳躍"), (new[] { "Esc" }, "暫停"),
         };
-        float ry = 118;
+        float ry = 108;
         foreach (var row in rows)
         {
             float kx = 40;
             foreach (var k in row.keys)
             {
-                if (k == "mouse") { Img(c2, "Mouse", Spr("icon_mouse"), kx, ry - 4, 84, 84, Color.white); kx += 92; continue; }
+                if (k == "mouse") { Img(c2, "Mouse", Spr("icon_mouse"), kx, ry - 2, 76, 76, Color.white); kx += 86; continue; }
                 float w = k.Length > 1 ? 120 : 64;
                 var key = Card(c2, "Key " + k, "ui_key", kx, ry, w, 104);
                 key.localScale = Vector3.one * 0.72f;
                 Txt(key, "Label", k, k.Length > 1 ? 32 : 44, Color.black, 0, 0, w, 96, TextAnchor.MiddleCenter);
                 kx += w * 0.72f + 10;
             }
-            Txt(c2, "Action", row.label, 36, Color.black, Mathf.Max(kx + 14, 230), ry + 12, 300, 50, TextAnchor.UpperLeft);
-            ry += 88;
+            Txt(c2, "Action", row.label, 36, Color.black, Mathf.Max(kx + 14, 250), ry + 12, 280, 50, TextAnchor.UpperLeft);
+            ry += 76;
         }
-        // card 3: bugs & supplies
+        // card 3: bugs & supplies (names from Assets/Scripts/Enemies/README_Enemies.md).
+        // The toxic bug and the boss have no icon yet: tinted brute icons are placeholders until the 2D art lands.
         var c3 = Card(rs, "BugsCard", "ui_card", 1260, 220, 540, 680);
         Txt(c3, "Header", "蟲群 & 補給", 48, Color.black, 40, 30, 460, 64, TextAnchor.UpperLeft);
-        var foes = new (string icon, string name, string desc)[]
+        var foes = new (string icon, Color tint, string name, string desc)[]
         {
-            ("icon_bug_small", "小蟲", "成群衝過來咬人"), ("icon_bug_brute", "巨甲蟲", "又大又硬，打很痛"),
-            ("icon_bug_ranged", "噴酸蟲", "會保持距離吐酸\n躲到紅色掩體後！"), ("icon_medkit", "醫療包", "碰到就回血"),
+            ("icon_bug_small", Color.white, "小蟲／雜魚", "成群衝過來咬人"),
+            ("icon_bug_brute", Color.white, "巨甲蟲", "又大又硬，打很痛"),
+            ("icon_bug_ranged", Color.white, "噴酸蟲", "遠距吐酸，躲到紅色掩體後"),
+            ("icon_bug_brute", new Color(0.55f, 1f, 0.45f), "放屁蟲", "會噴毒霧，別站在綠霧裡"),
+            ("icon_bug_brute", new Color(0.8f, 0.5f, 1f), "巨角蟲后", "頂樓魔王，打倒牠電梯才開"),
+            ("icon_medkit", Color.white, "醫療包／彈藥", "碰到就回血、補子彈"),
         };
-        float fy = 116;
+        float fy = 112;
         foreach (var f in foes)
         {
-            Img(c3, f.name, Spr(f.icon), 32, fy, 110, 110, Color.white);
-            Txt(c3, "Name", f.name, 38, Color.black, 160, fy + 6, 340, 50, TextAnchor.UpperLeft);
-            Txt(c3, "Desc", f.desc, 30, Purple, 160, fy + 54, 360, 80, TextAnchor.UpperLeft, false);
-            fy += 138;
+            Img(c3, f.name, Spr(f.icon), 36, fy, 80, 80, f.tint);
+            Txt(c3, "Name", f.name, 34, Color.black, 136, fy, 380, 44, TextAnchor.UpperLeft);
+            Txt(c3, "Desc", f.desc, 26, Purple, 136, fy + 42, 384, 36, TextAnchor.UpperLeft, false);
+            fy += 92;
         }
         Btn(rs, "BackButton", "返回  (Esc)", "ui_btn_secondary", 690, 940, 540, 104, Color.black, 44, menu.CloseRules);
 
