@@ -21,7 +21,8 @@ namespace FinalDemo.Enemies
     ///   IsJumping       bool    是否正在跳躍 (穿越 Off-Mesh Link 中)
     ///   IsAttacking     bool    是否正在攻擊
     ///   IsDead          bool    是否死亡
-    ///   AttackType      int     這次攻擊的種類：0 = 近戰 (咬 / 揮擊)、1 = 遠程 (射擊)
+    ///   AttackType      int     這次攻擊的種類：0 = 近戰 (咬 / 揮擊)、1 = 遠程 (射擊 / 吐毒彈)、
+    ///                           2 = 範圍 (毒霧爆發 / 毒液雨)、3 = 衝鋒、4 = 召喚
     ///   AttackPhase     int     攻擊階段：0 無、1 蓄力、2 撲咬、3 後退、4 收招（遠程射擊：1 蓄力、4 收招）
     ///   Attack          trigger 開始一次攻擊（觸發前會先設好 AttackType）
     ///   Hit             trigger 受到傷害
@@ -67,6 +68,12 @@ namespace FinalDemo.Enemies
 
         public const int AttackTypeMelee = 0;
         public const int AttackTypeRanged = 1;
+        /// <summary>範圍攻擊（毒霧爆發、毒液雨）</summary>
+        public const int AttackTypeArea = 2;
+        /// <summary>衝鋒（魔王）</summary>
+        public const int AttackTypeCharge = 3;
+        /// <summary>召喚 / 咆哮（魔王）</summary>
+        public const int AttackTypeSummon = 4;
 
         public enum AttackPhase { None = 0, Windup = 1, Lunge = 2, Retreat = 3, Recovery = 4 }
         public static readonly int AnimHit = Animator.StringToHash("Hit");
@@ -595,18 +602,21 @@ namespace FinalDemo.Enemies
 
             a.hitDealt = true;
             DamageUtility.ApplyDamage(target.gameObject, a.damage);
-
-            if (a.knockbackForce > 0f)
-            {
-                Rigidbody rb = target.GetComponentInParent<Rigidbody>();
-                if (rb != null && !rb.isKinematic)
-                {
-                    Vector3 dir = target.position - transform.position;
-                    dir.y = 0f;
-                    rb.AddForce((dir.normalized + Vector3.up * 0.3f) * a.knockbackForce, ForceMode.Impulse);
-                }
-            }
+            ApplyKnockback(a.knockbackForce);
             return true;
+        }
+
+        /// <summary>把目標往「遠離敵人」的方向推開（目標要有非 Kinematic 的 Rigidbody 才有效）。</summary>
+        protected void ApplyKnockback(float force)
+        {
+            if (force <= 0f || target == null) return;
+            Rigidbody rb = target.GetComponentInParent<Rigidbody>();
+            if (rb == null || rb.isKinematic) return;
+
+            Vector3 dir = target.position - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f) dir = facing;
+            rb.AddForce((dir.normalized + Vector3.up * 0.3f) * force, ForceMode.Impulse);
         }
 
         protected void DrawMeleeGizmos(MeleeAttack a, Color color)

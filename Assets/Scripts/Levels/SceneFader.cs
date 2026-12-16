@@ -47,6 +47,8 @@ public class SceneFader : MonoBehaviour
         public int rangedStorageAmmo;
         public int rangedWeaponSkin;
 
+        public WeaponInventory.State inventory;
+
         // Save player properties.
         public PlayerData(PlayerHealth playerHealth, PlayerAttack attack)
         {
@@ -69,6 +71,10 @@ public class SceneFader : MonoBehaviour
             rangedCurrentAmmo = attack.rangedCurrentAmmo;
             rangedStorageAmmo = attack.rangedStorageAmmo;
             rangedWeaponSkin = attack.rangedWeaponSkin;
+
+            WeaponInventory weapons = attack.GetComponent<WeaponInventory>();
+            if (weapons != null)
+                inventory = weapons.CaptureState();
         }
 
         // Restore player properties.
@@ -98,6 +104,10 @@ public class SceneFader : MonoBehaviour
             );
 
             attack.SetWeapon(currentWeapon);
+
+            WeaponInventory weapons = attack.GetComponent<WeaponInventory>();
+            if (weapons != null && inventory != null)
+                weapons.ApplyState(inventory);
         }
     }
 

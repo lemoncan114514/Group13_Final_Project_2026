@@ -31,6 +31,8 @@ public class PlayerSceneTransfer : MonoBehaviour
         public int rangedCurrentAmmo;
         public int rangedStorageAmmo;
         public int rangedWeaponSkin;
+
+        public WeaponInventory.State inventory;
     }
 
     private static PlayerData savedData;
@@ -73,6 +75,10 @@ public class PlayerSceneTransfer : MonoBehaviour
             rangedReloadTime = playerAttack.rangedReloadTime,
             rangedWeaponSkin = playerAttack.rangedWeaponSkin
         };
+
+        WeaponInventory weapons = GetComponent<WeaponInventory>();
+        if (weapons != null)
+            savedData.inventory = weapons.CaptureState();
     }
 
     private void RestorePlayerData()
@@ -109,6 +115,10 @@ public class PlayerSceneTransfer : MonoBehaviour
 
         // Restore selected weapon
         playerAttack.SetWeapon(data.currentWeapon);
+
+        WeaponInventory weapons = GetComponent<WeaponInventory>();
+        if (weapons != null && data.inventory != null)
+            weapons.ApplyState(data.inventory);
 
         savedData = null;
     }

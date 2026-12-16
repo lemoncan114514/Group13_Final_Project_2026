@@ -10,6 +10,9 @@ public class PlayerUI : MonoBehaviour
     [Header("UI Text")]
     public TMP_Text UIHealthText;
     public TMP_Text UIAmmoText;
+    public TMP_Text UIWeaponText;
+
+    private WeaponInventory weaponInventory;
 
     private void Awake()
     {
@@ -18,6 +21,9 @@ public class PlayerUI : MonoBehaviour
 
         if (playerAttack == null)
             playerAttack = GetComponent<PlayerAttack>();
+
+        if (playerAttack != null)
+            weaponInventory = playerAttack.GetComponent<WeaponInventory>();
     }
 
     private void LateUpdate()
@@ -30,12 +36,23 @@ public class PlayerUI : MonoBehaviour
             ).ToString();
         }
 
-        // 更新彈藥
         if (playerAttack != null && UIAmmoText != null)
         {
             UIAmmoText.text =
-                playerAttack.rangedCurrentAmmo + " / " +
-                playerAttack.rangedStorageAmmo;
+                playerAttack.currentWeapon == PlayerAttack.WeaponType.Melee
+                    ? "--"
+                    : playerAttack.rangedCurrentAmmo + " / " +
+                      playerAttack.rangedStorageAmmo;
+        }
+
+        if (UIWeaponText != null)
+        {
+            WeaponDefinition weapon =
+                weaponInventory != null ? weaponInventory.CurrentWeapon : null;
+
+            UIWeaponText.text = weapon != null
+                ? "[" + weaponInventory.CurrentSlotNumber + "] " + weapon.displayName
+                : string.Empty;
         }
     }
 }

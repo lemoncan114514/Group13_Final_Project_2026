@@ -15,7 +15,7 @@ using UnityEngine.UI;
 // Level geometry is ProBuilder meshes, so it can be edited by hand afterwards with the ProBuilder tools.
 // Menu layout mirrors the Figma file "蟲出清大 BUG OUT! — UI (Group 13)" (frames 01 Title / 02 Rules / 03 Victory);
 // its sprites live in Assets/Materials/Levels/UI (exported from that file's Assets section).
-public static class LevelBuilder
+public static partial class LevelBuilder
 {
     const string MatDir = "Assets/Materials/Levels/";
     const string UiDir = "Assets/Materials/Levels/UI/";
@@ -32,115 +32,54 @@ public static class LevelBuilder
     static Transform geometry, gameplay, props, lighting;
     static float wallHeight;
 
-    [MenuItem("Tools/Levels/Build All")]
+    static float floorY;
+
+    [MenuItem("Tools/Levels/Build All (menu + levels)")]
     public static void BuildAll()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         MakeMaterials();
         MakePrefabs();
         BuildMainMenu();
+        BuildGameLevels();
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.OpenScene(SceneDir + "MainMenu.unity");
+        Debug.Log("LevelBuilder: built MainMenu, Level1, Level2, Level3");
+    }
+
+    [MenuItem("Tools/Levels/Build Levels 1-3 (keep menu)")]
+    public static void BuildLevelsOnly()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        MakeMaterials();
+        MakePrefabs();
+        BuildGameLevels();
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.OpenScene(SceneDir + "Level1.unity");
+        Debug.Log("LevelBuilder: built Level1, Level2, Level3");
+    }
+
+    static void BuildGameLevels()
+    {
+        WeaponSystemBuilder.BuildAll();
+        LoadGameplayPrefabs();
+        MakeElevatorPrefab();
         BuildLevel1();
         BuildLevel2();
+        BuildLevel3();
         EditorBuildSettings.scenes = new[]
         {
             new EditorBuildSettingsScene(SceneDir + "MainMenu.unity", true),
             new EditorBuildSettingsScene(SceneDir + "Level1.unity", true),
             new EditorBuildSettingsScene(SceneDir + "Level2.unity", true),
+            new EditorBuildSettingsScene(SceneDir + "Level3.unity", true),
         };
-        AssetDatabase.SaveAssets();
-        EditorSceneManager.OpenScene(SceneDir + "MainMenu.unity");
-        Debug.Log("LevelBuilder: built MainMenu, Level1, Level2");
-    }
-
-    // ================================================================ levels
-
-    // Level 1 — 化工實驗室 (chemistry lab, where the accident happened)
-    // Beats: safe prep room -> corridor (1 bug, learn to shoot) -> main lab arena (mixed fight)
-    //        -> equipment room (medkit, breather) -> corridor -> emergency exit.
-    static void BuildLevel1()
-    {
-        BeginLevel(3f, "化工實驗室");
-        Room("PrepRoom", -6, -6, 6, 6, n: new[] { 0f, 4f }, s: Solid, e: Solid, w: Solid);
-        Corridor("Corridor1", -2, 6, 2, 14);
-        Room("MainLab", -11, 14, 11, 34, n: new[] { 0f, 4f }, s: new[] { 0f, 4f }, e: new[] { 30f, 4f }, w: Solid);
-        Room("EquipmentRoom", 11, 27, 17, 33, n: Solid, s: Solid, e: Solid, w: null);
-        Corridor("Corridor2", -2, 34, 2, 42);
-        Room("ExitRoom", -6, 42, 6, 54, n: Solid, s: new[] { 0f, 4f }, e: Solid, w: Solid);
-
-        // Landmark: the broken culture tank that started it all, glowing green in the middle of the lab.
-        CultureTank(new Vector3(0, 0, 24));
-        Bench(-5, 19, 3f, 1f); Bench(5, 19, 3f, 1f); Bench(-5, 29, 3f, 1f); Bench(5, 29, 3f, 1f);
-        for (int i = 0; i < 4; i++) Prop("Locker", new Vector3(-5.4f, 1f, -3.6f + i * 0.9f), new Vector3(0.6f, 2f, 0.85f), lockerM, true);
-        Prop("Shelf", new Vector3(14, 1.1f, 32.4f), new Vector3(4f, 2.2f, 0.6f), lockerM, true);
-        ExitDoor(new Vector3(0, 0, 53.75f));
-
-        EmergencyLight(new Vector3(-10.5f, 0, 33.5f));
-        EmergencyLight(new Vector3(10.5f, 0, 14.5f));
-
-        Place(spawnPrefab, "PlayerSpawn", new Vector3(0, 0, -2));
-        Place(medkitPrefab, "Medkit", new Vector3(14, 0, 30));
-        Place(exitPrefab, "LevelExit", new Vector3(0, 0, 51)).GetComponent<LevelExit>().nextScene = "Level2";
-
-        Marker("EnemySpawn_Fodder", new Vector3(0, 0, 10), 1);   // corridor: first contact, one bug
-        Marker("EnemySpawn_Fodder", new Vector3(-8, 0, 30), 1);
-        Marker("EnemySpawn_Fodder", new Vector3(8, 0, 18), 1);
-        Marker("EnemySpawn_Brute", new Vector3(0, 0, 31), 6);
-        Marker("EnemySpawn_Ranged", new Vector3(-9, 0, 16), 4);
-        Marker("EnemySpawn_Fodder", new Vector3(3, 0, 47), 1);
-
-        EndLevel("Level1", new Vector3(3, 0, 24));
-    }
-
-    // Level 2 — 綜合大講堂 (lecture hall)
-    // Beats: corridor -> hall with desk-row cover, ranged bugs on the stage (stairs on its south side),
-    //        medkits as risk (stage) / reward (far corner) -> brute guarding the emergency exit.
-    static void BuildLevel2()
-    {
-        BeginLevel(4f, "綜合大講堂");
-        Room("Lobby", -5, -5, 5, 5, n: new[] { 0f, 4f }, s: Solid, e: Solid, w: Solid);
-        Corridor("Corridor1", -2, 5, 2, 11);
-        Room("LectureHall", -15, 11, 15, 41, n: new[] { 10f, 4f }, s: new[] { 0f, 4f }, e: Solid, w: Solid);
-        Corridor("Corridor2", 8, 41, 12, 49);
-        Room("ExitRoom", 4, 49, 16, 59, n: Solid, s: new[] { 10f, 4f }, e: Solid, w: Solid);
-
-        Block("Stage", new Vector3(-11, 0.75f, 33), new Vector3(8, 1.5f, 16), platformM);
-        Stairs("StageStairs", new Vector3(-11, 0.75f, 22), new Vector3(4, 1.5f, 6), 8);
-        Cover(-7.5f, 30, 1, 3, 1.5f); Cover(-7.5f, 37, 1, 3, 1.5f); // stage parapets
-        Prop("ProjectorScreen", new Vector3(-14.65f, 2.9f, 33), new Vector3(0.1f, 1.8f, 10f), screenM, false);
-        PointLight("ScreenGlow", new Vector3(-12.5f, 3f, 33), new Color(0.45f, 0.65f, 1f), 11f, 1.6f);
-
-        // Desk rows (cover) with 4 m aisles between them.
-        foreach (float x in new[] { 1f, 6f, 11f })
-            foreach (var z in new[] { new Vector2(15, 20), new Vector2(24, 29), new Vector2(33, 38) })
-                Desk(x, z.x, z.y);
-        Block("Column", new Vector3(-2, PillarHeight / 2, 20), new Vector3(2, PillarHeight, 2), wallM, wallTopM);
-        Block("Column", new Vector3(-1, PillarHeight / 2, 34), new Vector3(2, PillarHeight, 2), wallM, wallTopM);
-        ExitDoor(new Vector3(10, 0, 58.75f));
-
-        EmergencyLight(new Vector3(14.5f, 0, 11.5f));
-        EmergencyLight(new Vector3(14.5f, 0, 40.5f));
-
-        Place(spawnPrefab, "PlayerSpawn", new Vector3(0, 0, -2));
-        Place(medkitPrefab, "Medkit", new Vector3(-11, 1.5f, 38));
-        Place(medkitPrefab, "Medkit", new Vector3(13.5f, 0, 39));
-        var exit = Place(exitPrefab, "LevelExit", new Vector3(10, 0, 56)).GetComponent<LevelExit>();
-        exit.nextScene = "MainMenu";
-        exit.finishRun = true;
-
-        Marker("EnemySpawn_Ranged", new Vector3(-11, 1.5f, 30), 4);
-        Marker("EnemySpawn_Ranged", new Vector3(-9, 1.5f, 39), 4);
-        Marker("EnemySpawn_Brute", new Vector3(8.5f, 0, 31), 6);
-        Marker("EnemySpawn_Fodder", new Vector3(3.5f, 0, 26), 1);
-        Marker("EnemySpawn_Fodder", new Vector3(8.5f, 0, 22), 1);
-        Marker("EnemySpawn_Fodder", new Vector3(-6, 0, 15), 1);
-        Marker("EnemySpawn_Brute", new Vector3(10, 0, 53), 6);
-
-        EndLevel("Level2", new Vector3(0, 0, 27));
     }
 
     static void BeginLevel(float height, string areaName)
     {
         wallHeight = height;
+        floorY = 0f;
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         geometry = new GameObject("Level Geometry").transform;
         props = new GameObject("Props").transform;
@@ -159,13 +98,29 @@ public static class LevelBuilder
 
     static void EndLevel(string name, Vector3 center)
     {
-        // Overview camera at roughly the concept-art angle; replace with the player's camera when integrating.
+        floorY = 0f;
         var cam = Camera.main;
-        cam.transform.position = center + new Vector3(0, 38, -26);
-        cam.transform.LookAt(center);
-        cam.fieldOfView = 55f;
-        cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.055f, 0.04f, 0.11f);
+        var player = playerPrefab != null ? PlacePlayer() : null;
+
+        if (player != null)
+        {
+            if (cam != null && !cam.transform.IsChildOf(player.transform)) Object.DestroyImmediate(cam.gameObject);
+            foreach (var playerCam in player.GetComponentsInChildren<Camera>(true))
+            {
+                playerCam.clearFlags = CameraClearFlags.SolidColor;
+                playerCam.backgroundColor = new Color(0.055f, 0.04f, 0.11f);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(playerCam);
+            }
+        }
+        else if (cam != null)
+        {
+            cam.transform.position = center + new Vector3(0, 38, -26);
+            cam.transform.LookAt(center);
+            cam.fieldOfView = 55f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.055f, 0.04f, 0.11f);
+        }
+        MakeEventSystem();
 
         string path = SceneDir + name + ".unity";
         var scene = EditorSceneManager.GetActiveScene();
@@ -179,9 +134,9 @@ public static class LevelBuilder
     static void EvacuationArrows()
     {
         var from = Object.FindObjectOfType<PlayerSpawn>().transform.position;
-        var to = Object.FindObjectOfType<LevelExit>().transform.position;
-        NavMesh.SamplePosition(from, out var a, 1f, NavMesh.AllAreas);
-        NavMesh.SamplePosition(to, out var b, 1f, NavMesh.AllAreas);
+        var to = DepartureTarget();
+        NavMesh.SamplePosition(from, out var a, 2f, NavMesh.AllAreas);
+        NavMesh.SamplePosition(to, out var b, 2f, NavMesh.AllAreas);
         var path = new NavMeshPath();
         if (!NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path)) { Debug.LogError("LevelBuilder: no path for arrows"); return; }
 
@@ -233,15 +188,15 @@ public static class LevelBuilder
     // Lab bench: red cabinet body (the "cover" colour from the rules screen) with a pale worktop.
     static void Bench(float x, float z, float len, float depth)
     {
-        Block("Bench", new Vector3(x, 0.475f, z), new Vector3(len, 0.95f, depth), coverM);
-        Prop("BenchTop", new Vector3(x, 0.99f, z), new Vector3(len + 0.2f, 0.08f, depth + 0.2f), benchTopM, true, false);
+        Block("Bench", new Vector3(x, floorY + 0.475f, z), new Vector3(len, 0.95f, depth), coverM);
+        Prop("BenchTop", new Vector3(x, floorY + 0.99f, z), new Vector3(len + 0.2f, 0.08f, depth + 0.2f), benchTopM, true, false);
     }
 
     static void Desk(float x, float z0, float z1)
     {
         float len = z1 - z0;
-        Block("Desk", new Vector3(x, 0.475f, (z0 + z1) / 2), new Vector3(0.9f, 0.95f, len), coverM);
-        Prop("DeskTop", new Vector3(x, 0.99f, (z0 + z1) / 2), new Vector3(1.1f, 0.08f, len + 0.1f), benchTopM, true, false);
+        Block("Desk", new Vector3(x, floorY + 0.475f, (z0 + z1) / 2), new Vector3(0.9f, 0.95f, len), coverM);
+        Prop("DeskTop", new Vector3(x, floorY + 0.99f, (z0 + z1) / 2), new Vector3(1.1f, 0.08f, len + 0.1f), benchTopM, true, false);
     }
 
     static void ExitDoor(Vector3 wallBase)
@@ -253,8 +208,9 @@ public static class LevelBuilder
     // Red rotating-beacon style light: emissive fixture on the wall top plus a point light just inside.
     static void EmergencyLight(Vector3 floorPos)
     {
-        Prop("EmergencyLamp", new Vector3(floorPos.x, wallHeight + 0.12f, floorPos.z), new Vector3(0.5f, 0.24f, 0.5f), emergencyM, false);
-        PointLight("EmergencyLight", new Vector3(floorPos.x, wallHeight - 0.4f, floorPos.z), new Color(1f, 0.15f, 0.12f), 11f, 2f);
+        float baseY = floorPos.y + floorY;
+        Prop("EmergencyLamp", new Vector3(floorPos.x, baseY + wallHeight - 0.3f, floorPos.z), new Vector3(0.5f, 0.24f, 0.5f), emergencyM, false);
+        PointLight("EmergencyLight", new Vector3(floorPos.x, baseY + wallHeight - 0.8f, floorPos.z), new Color(1f, 0.15f, 0.12f), 11f, 2f);
     }
 
     static void PointLight(string name, Vector3 pos, Color color, float range, float intensity)
@@ -290,7 +246,7 @@ public static class LevelBuilder
     }
 
     static void Floor(string name, float x0, float z0, float x1, float z1) =>
-        Block(name + "_Floor", new Vector3((x0 + x1) / 2, -0.1f, (z0 + z1) / 2), new Vector3(x1 - x0, 0.2f, z1 - z0), floorM);
+        Block(name + "_Floor", new Vector3((x0 + x1) / 2, floorY - 0.1f, (z0 + z1) / 2), new Vector3(x1 - x0, 0.2f, z1 - z0), floorM);
 
     static void Wall(string name, float x0, float z0, float x1, float z1, float[] gaps)
     {
@@ -309,14 +265,15 @@ public static class LevelBuilder
         {
             if (q - p < 0.01f) return;
             float mid = (p + q) / 2, len = q - p;
-            var center = alongX ? new Vector3(mid, wallHeight / 2, z0) : new Vector3(x0, wallHeight / 2, mid);
+            float y = floorY + wallHeight / 2;
+            var center = alongX ? new Vector3(mid, y, z0) : new Vector3(x0, y, mid);
             var size = alongX ? new Vector3(len, wallHeight, WallThickness) : new Vector3(WallThickness, wallHeight, len);
             Block(name + "_Wall", center, size, wallM, wallTopM);
         }
     }
 
     static void Cover(float x, float z, float sx, float sz, float baseY = 0f) =>
-        Block("Cover", new Vector3(x, baseY + CoverHeight / 2, z), new Vector3(sx, CoverHeight, sz), coverM);
+        Block("Cover", new Vector3(x, floorY + baseY + CoverHeight / 2, z), new Vector3(sx, CoverHeight, sz), coverM);
 
     // ProBuilder box with a box collider; optional different material on the top face (wall tops read better top-down).
     static GameObject Block(string name, Vector3 center, Vector3 size, Material mat, Material topMat = null)

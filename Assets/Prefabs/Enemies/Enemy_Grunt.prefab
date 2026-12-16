@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1010}
   - component: {fileID: 1011}
   - component: {fileID: 1013}
+  - component: {fileID: 1275522641687541403}
   m_Layer: 0
   m_Name: Enemy_Grunt
   m_TagString: Enemies
@@ -172,6 +173,22 @@ MonoBehaviour:
     retreatDistance: 1.5
     retreatDuration: 0.3
     useAnimationEvent: 0
+--- !u!114 &1275522641687541403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa9e63c143b4b1f4c8eb2bdf96f9cdab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FinalDemo.VFX.EnemyHitVFX
+  hitEffectPrefab: {fileID: 2586524361290401500, guid: 15bd1f9070827d34a9dfe34774626e61, type: 3}
+  deathEffectPrefab: {fileID: 6112448144229824316, guid: 85f7a3a4e877eea45a1fe239910eae93, type: 3}
+  useColliderCenter: 1
+  spawnOffset: {x: 0, y: 1, z: 0}
 --- !u!1 &1003
 GameObject:
   m_ObjectHideFlags: 0
