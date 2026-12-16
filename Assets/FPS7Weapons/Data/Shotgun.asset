@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c793a1ac50529f4a93c4344647d72cd, type: 3}
+  m_Name: Shotgun
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  fixedSlot: 5
+  weaponId: shotgun
+  displayName: "\u6563\u5F48\u69CD"
+  weaponType: 0
+  animationSkin: 1
+  damage: 72
+  range: 18
+  automatic: 0
+  cooldownMs: 850
+  magazineCapacity: 6
+  startingReserve: 18
+  reloadMs: 1300
+  ammoKind: 1
+  attackMode: 1
+  shotgunPellets: 6
+  shotgunSpreadDegrees: 12
+  coneAngle: 65
+  projectileSpeed: 18
+  explosionRadius: 3
+  projectilePrefab: {fileID: 0}
+  meleeAngle: 110
+  meleeHeightTolerance: 1.5
+  viewPrefab: {fileID: 0}

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c793a1ac50529f4a93c4344647d72cd, type: 3}
+  m_Name: Flamethrower
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  fixedSlot: 6
+  weaponId: flamethrower
+  displayName: "\u5674\u706B\u69CD"
+  weaponType: 0
+  animationSkin: 2
+  damage: 8
+  range: 6.5
+  automatic: 1
+  cooldownMs: 130
+  magazineCapacity: 50
+  startingReserve: 120
+  reloadMs: 1700
+  ammoKind: 2
+  attackMode: 2
+  shotgunPellets: 6
+  shotgunSpreadDegrees: 10
+  coneAngle: 75
+  projectileSpeed: 18
+  explosionRadius: 3
+  projectilePrefab: {fileID: 0}
+  meleeAngle: 110
+  meleeHeightTolerance: 1.5
+  viewPrefab: {fileID: 0}

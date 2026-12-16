@@ -1,11 +1,13 @@
 using UnityEngine;
 using TMPro;
 
+[DefaultExecutionOrder(200)]
 public class PlayerUI : MonoBehaviour
 {
     [Header("Player Components")]
     public PlayerHealth playerHealth;
     public PlayerAttack playerAttack;
+    public WeaponInventory weaponInventory;
 
     [Header("UI Text")]
     public TMP_Text UIHealthText;
@@ -14,10 +16,12 @@ public class PlayerUI : MonoBehaviour
     private void Awake()
     {
         if (playerHealth == null)
-            playerHealth = GetComponent<PlayerHealth>();
+            playerHealth = GetComponent<PlayerHealth>() ?? GetComponentInParent<PlayerHealth>();
 
         if (playerAttack == null)
-            playerAttack = GetComponent<PlayerAttack>();
+            playerAttack = GetComponent<PlayerAttack>() ?? GetComponentInParent<PlayerAttack>();
+        if (weaponInventory == null)
+            weaponInventory = GetComponent<WeaponInventory>() ?? GetComponentInParent<WeaponInventory>();
     }
 
     private void LateUpdate()
@@ -31,11 +35,18 @@ public class PlayerUI : MonoBehaviour
         }
 
         // 更新彈藥
-        if (playerAttack != null && UIAmmoText != null)
+        if (UIAmmoText != null)
         {
-            UIAmmoText.text =
-                playerAttack.rangedCurrentAmmo + " / " +
-                playerAttack.rangedStorageAmmo;
+            if (weaponInventory != null && weaponInventory.EquippedWeapon != null)
+            {
+                UIAmmoText.text = weaponInventory.EquippedWeapon.weaponType == PlayerAttack.WeaponType.Melee
+                    ? "-- / --"
+                    : weaponInventory.Equipped.magazine + " / " + weaponInventory.Equipped.reserve;
+            }
+            else if (playerAttack != null)
+                UIAmmoText.text = playerAttack.currentWeapon == PlayerAttack.WeaponType.Melee
+                    ? "-- / --" : playerAttack.rangedCurrentAmmo + " / " + playerAttack.rangedStorageAmmo;
+            else UIAmmoText.text = "-- / --";
         }
     }
 }

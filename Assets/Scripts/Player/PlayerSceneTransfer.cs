@@ -7,10 +7,12 @@ public class PlayerSceneTransfer : MonoBehaviour
 {
     private PlayerHealth playerHealth;
     private PlayerAttack playerAttack;
+    private WeaponInventory weaponInventory;
 
     private class PlayerData
     {
         public float health;
+        public WeaponInventory.InventorySave inventory;
         public PlayerAttack.WeaponType currentWeapon;
 
         // Melee weapon
@@ -39,6 +41,7 @@ public class PlayerSceneTransfer : MonoBehaviour
     {
         playerHealth = GetComponent<PlayerHealth>();
         playerAttack = GetComponent<PlayerAttack>();
+        weaponInventory = GetComponent<WeaponInventory>();
     }
 
     private void Start()
@@ -51,6 +54,7 @@ public class PlayerSceneTransfer : MonoBehaviour
         savedData = new PlayerData
         {
             health = playerHealth.CurrentHealth,
+            inventory = weaponInventory != null ? weaponInventory.ExportState() : null,
             currentWeapon = playerAttack.currentWeapon,
 
             // Save melee weapon
@@ -84,6 +88,15 @@ public class PlayerSceneTransfer : MonoBehaviour
         // Restore health
         playerHealth.SetHealthForScene(data.health);
 
+        // The new nine-slot format takes precedence over the old single-weapon save.
+        if (weaponInventory != null && data.inventory != null)
+        {
+            weaponInventory.ImportState(data.inventory);
+            savedData = null;
+            return;
+        }
+
+        // Legacy restore (for scenes without WeaponInventory).
         // Restore melee weapon
         playerAttack.meleeWeaponChange(
             data.meleeDamage,

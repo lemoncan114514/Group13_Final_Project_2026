@@ -102,6 +102,25 @@ public class PlayerAttack : MonoBehaviour
     private Animator cachedAnimator;
     private RuntimeAnimatorController cachedController;
 
+    private WeaponData equippedData;
+    private PlayerHealth cachedHealth;
+    private bool IsPlayerDead => cachedHealth != null && cachedHealth.IsDead;
+
+    // Exposed to WeaponInventory: cancel reload, held fire and animation triggers
+    // before changing weapons, even when switching Gun -> Gun.
+    public void CancelActionsForWeaponSwitch()
+    {
+        attackHeld = false;
+        CancelReload();
+        ResetAttackAnimations();
+        ResetAnimTrigger(AnimRangedReload);
+    }
+
+    public void SetEquippedWeaponData(WeaponData data)
+    {
+        equippedData = data;
+    }
+
     public bool IsReloading => isReloading;
     public float ReloadRemainingMs => isReloading
         ? Mathf.Max(0f, reloadFinishTime - Time.time) * 1000f : 0f;
@@ -109,6 +128,7 @@ public class PlayerAttack : MonoBehaviour
     private void Awake()
     {
         ClampAmmo();
+        cachedHealth = GetComponent<PlayerHealth>();
         observedWeapon = currentWeapon;
 
         if (weaponSFXManager == null)
@@ -125,6 +145,7 @@ public class PlayerAttack : MonoBehaviour
 
     private void Update()
     {
+        if (IsPlayerDead) { CancelActionsForWeaponSwitch(); return; }
         ObserveWeaponChange();
         ClampAmmo();
         if (isReloading && Time.time >= reloadFinishTime)
@@ -167,23 +188,28 @@ public class PlayerAttack : MonoBehaviour
             attackHeld = false;
             return;
         }
-        if (!context.performed || !isActiveAndEnabled) return;
+        if (!context.performed || !isActiveAndEnabled || IsPlayerDead) return;
         ObserveWeaponChange();
         if (attackHeld) return;
         attackHeld = true;
         Attack();
     }
 
-    // SelectRanged: Button, <Keyboard>/1.
+    // Legacy input callbacks: kept for existing PlayerInput event references.
+    // When WeaponInventory exists, IT owns all weapon switching. These old
+    // callbacks intentionally do nothing to avoid fighting the 1-9 bindings.
     public void OnSelectRanged(InputAction.CallbackContext context)
     {
-        if (context.performed && isActiveAndEnabled) SetWeapon(WeaponType.Gun);
+        if (!context.performed || !isActiveAndEnabled) return;
+        if (GetComponent<WeaponInventory>() != null) return;
+        SetWeapon(WeaponType.Gun);
     }
 
-    // SelectMelee: Button, <Keyboard>/2.
     public void OnSelectMelee(InputAction.CallbackContext context)
     {
-        if (context.performed && isActiveAndEnabled) SetWeapon(WeaponType.Melee);
+        if (!context.performed || !isActiveAndEnabled) return;
+        if (GetComponent<WeaponInventory>() != null) return;
+        SetWeapon(WeaponType.Melee);
     }
 
     // Reload: Button, <Keyboard>/r.
@@ -277,7 +303,7 @@ public class PlayerAttack : MonoBehaviour
     // True means an attack was performed, even if it did not hit an enemy.
     public bool TryAttack(Vector2 screenPosition)
     {
-        if (!isActiveAndEnabled) return false;
+        if (!isActiveAndEnabled || IsPlayerDead) return false;
         ObserveWeaponChange();
         if (Time.time < nextAttackTime || lastAttackFrame == Time.frameCount)
             return false;
@@ -304,7 +330,21 @@ public class PlayerAttack : MonoBehaviour
                     );
                 }
 
-                GunAttack(cam, screenPosition);
+                if (equippedData != null)
+                {
+                    switch (equippedData.attackMode)
+                    {
+                        case WeaponData.AttackMode.Shotgun:
+                            ShotgunAttack(cam, equippedData); break;
+                        case WeaponData.AttackMode.FlameCone:
+                            FlameAttack(cam, equippedData); break;
+                        case WeaponData.AttackMode.ChemicalProjectile:
+                            ChemicalAttack(cam, equippedData); break;
+                        default:
+                            GunAttack(cam, screenPosition); break;
+                    }
+                }
+                else GunAttack(cam, screenPosition);
                 return true;
 
             case WeaponType.Melee:
@@ -342,7 +382,7 @@ public class PlayerAttack : MonoBehaviour
 
     public bool TryReload()
     {
-        if (!isActiveAndEnabled) return false;
+        if (!isActiveAndEnabled || IsPlayerDead) return false;
         ObserveWeaponChange();
         ClampAmmo();
         if (currentWeapon != WeaponType.Gun || isReloading ||
@@ -392,23 +432,85 @@ public class PlayerAttack : MonoBehaviour
     // -------- Damage detection: original two-ray gun and melee sector --------
     private void GunAttack(Camera cam, Vector2 screenPosition)
     {
-        Ray cursorRay = cam.ScreenPointToRay(screenPosition);
-        if (!FirstHit(cursorRay, cameraRayDistance, rangedHitMask, out RaycastHit aimHit))
-            return;
+        // FPS has locked cursor: crosshair is always the viewport center.
+        Ray crosshairRay = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        Vector3 target = crosshairRay.origin + crosshairRay.direction *
+                         Mathf.Min(cameraRayDistance, rangedRange);
+        if (FirstHit(crosshairRay, cameraRayDistance, rangedHitMask, out RaycastHit aimHit))
+            target = aimHit.point;
 
-        Vector3 origin = firePoint != null ? firePoint.position
-            : transform.position + Vector3.up * muzzleHeight;
-        Vector3 direction = aimHit.point - origin;
-        float aimDistance = direction.magnitude;
-        if (aimDistance < 0.001f) return;
-
-        float distance = Mathf.Min(rangedRange, aimDistance + 0.02f);
-        Ray shotRay = new Ray(origin, direction / aimDistance);
-        if (!FirstHit(shotRay, distance, rangedHitMask, out RaycastHit shotHit))
-            return;
-
-        if (DamageUtility.IsEnemy(shotHit.collider))
+        // Preserve the existing muzzle-aware two-ray shooting model.
+        Vector3 origin = firePoint != null ? firePoint.position :
+                         transform.position + Vector3.up * muzzleHeight;
+        Vector3 direction = target - origin;
+        if (direction.sqrMagnitude < 0.000001f) direction = cam.transform.forward;
+        Ray shotRay = new Ray(origin, direction.normalized);
+        if (FirstHit(shotRay, rangedRange, rangedHitMask, out RaycastHit shotHit)
+            && DamageUtility.IsEnemy(shotHit.collider))
             DamageUtility.ApplyDamage(shotHit.collider.gameObject, rangedDamage);
+    }
+
+    private void ShotgunAttack(Camera cam, WeaponData data)
+    {
+        Vector3 origin = firePoint != null ? firePoint.position : cam.transform.position;
+        Vector3 forward = cam.transform.forward;
+        for (int i = 0; i < data.shotgunPellets; i++)
+        {
+            Vector2 spread = Random.insideUnitCircle * Mathf.Tan(data.shotgunSpreadDegrees * Mathf.Deg2Rad);
+            Vector3 direction = (forward + cam.transform.right * spread.x + cam.transform.up * spread.y).normalized;
+            if (FirstHit(new Ray(origin, direction), rangedRange, rangedHitMask, out RaycastHit hit))
+            {
+                EnemyBase enemy = hit.collider.GetComponentInParent<EnemyBase>();
+                if (enemy != null && !enemy.IsDead)
+                {
+                    // Distinct pellets can damage the same enemy, as in a shotgun.
+                    DamageUtility.ApplyDamage(enemy.gameObject, rangedDamage / data.shotgunPellets);
+                }
+            }
+        }
+    }
+
+    private void FlameAttack(Camera cam, WeaponData data)
+    {
+        Vector3 origin = cam.transform.position;
+        Vector3 forward = cam.transform.forward;
+        Collider[] hits = Physics.OverlapSphere(origin, rangedRange, rangedHitMask,
+            QueryTriggerInteraction.Ignore);
+        HashSet<EnemyBase> damaged = new HashSet<EnemyBase>();
+        foreach (Collider hit in hits)
+        {
+            EnemyBase enemy = hit.GetComponentInParent<EnemyBase>();
+            if (enemy == null || enemy.IsDead || !damaged.Add(enemy)) continue;
+            Vector3 toEnemy = hit.bounds.center - origin;
+            if (Vector3.Angle(forward, toEnemy) > data.coneAngle * 0.5f) continue;
+            if (FirstHit(new Ray(origin, toEnemy.normalized), toEnemy.magnitude,
+                rangedHitMask, out RaycastHit blockage) &&
+                blockage.collider.GetComponentInParent<EnemyBase>() != enemy) continue;
+            DamageUtility.ApplyDamage(enemy.gameObject, rangedDamage);
+        }
+    }
+
+    private void ChemicalAttack(Camera cam, WeaponData data)
+    {
+        Vector3 origin = firePoint != null ? firePoint.position :
+            cam.transform.position + cam.transform.forward * 0.65f;
+        Vector3 direction = cam.transform.forward;
+        GameObject projectile = data.projectilePrefab != null ?
+            Instantiate(data.projectilePrefab, origin, Quaternion.LookRotation(direction)) :
+            GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        if (data.projectilePrefab == null)
+        {
+            projectile.name = "ChemicalProjectile_Runtime";
+            projectile.transform.position = origin;
+            projectile.transform.localScale = Vector3.one * 0.25f;
+        }
+        Collider projectileCollider = projectile.GetComponent<Collider>();
+        if (projectileCollider == null) projectileCollider = projectile.AddComponent<SphereCollider>();
+        projectileCollider.isTrigger = true;
+        ChemicalProjectile behavior = projectile.GetComponent<ChemicalProjectile>();
+        if (behavior == null) behavior = projectile.AddComponent<ChemicalProjectile>();
+        behavior.Launch(direction, data.projectileSpeed, rangedDamage, data.explosionRadius,
+            rangedRange, rangedHitMask, transform);
     }
 
     private bool FirstHit(Ray ray, float distance, LayerMask mask, out RaycastHit closest)
