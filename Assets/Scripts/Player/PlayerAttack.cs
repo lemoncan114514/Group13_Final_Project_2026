@@ -61,6 +61,8 @@ public class PlayerAttack : MonoBehaviour
     [Min(0)] public int rangedStorageAmmo = 48;
     [Tooltip("Reload duration, in milliseconds.")]
     [Min(0f)] public float rangedReloadTime = 1500f;
+    [Tooltip("Camera kick per ranged shot in degrees. Defaults to 5; 0 disables recoil.")]
+    [Min(0f)] public float rangedRecoilAngle = 5f;
     [SerializeField, Min(0.01f)] private float cameraRayDistance = 200f;
     [Tooltip("Include enemies, ground and obstacles; exclude player and attack hitboxes if possible.")]
     [FormerlySerializedAs("gunHitMask")]
@@ -89,6 +91,8 @@ public class PlayerAttack : MonoBehaviour
     private static readonly int AnimRangedReload = Animator.StringToHash("RangedReload");
     private static readonly int AnimRangedIsReloading = Animator.StringToHash("RangedIsReloading");
 
+    private PlayerInputScript playerLook;
+    private PlayerDynamicDifficulty dynamicDifficulty;
     private float nextAttackTime;
     private int lastAttackFrame = -1;
     private bool attackHeld;
@@ -108,6 +112,8 @@ public class PlayerAttack : MonoBehaviour
 
     private void Awake()
     {
+        playerLook = GetComponent<PlayerInputScript>();
+        dynamicDifficulty = GetComponent<PlayerDynamicDifficulty>();
         ClampAmmo();
         observedWeapon = currentWeapon;
 
@@ -148,6 +154,7 @@ public class PlayerAttack : MonoBehaviour
 
     private void OnValidate()
     {
+        rangedRecoilAngle = Mathf.Max(0f, rangedRecoilAngle);
         ClampAmmo();
     }
 
@@ -216,7 +223,8 @@ public class PlayerAttack : MonoBehaviour
     // storageAmmo = -1 keeps the existing reserve; otherwise replaces it.
     public void rangedWeaponChange(float damage, float range, bool isAuto,
         float cooldown, int totalAmmo, float reloadTime, int skin,
-        int currentAmmo = -1, int storageAmmo = -1)
+        int currentAmmo = -1, int storageAmmo = -1,
+        float recoilAngle = 5f)
     {
         CancelReload();
         if (currentWeapon == WeaponType.Gun)
@@ -232,6 +240,7 @@ public class PlayerAttack : MonoBehaviour
         rangedCurrentAmmo = currentAmmo < 0 ? rangedTotalAmmo : currentAmmo;
         if (storageAmmo >= 0) rangedStorageAmmo = storageAmmo;
         rangedReloadTime = Mathf.Max(0f, reloadTime); // ms
+        rangedRecoilAngle = Mathf.Max(0f, recoilAngle);
         rangedWeaponSkin = Mathf.Max(0, skin);
         ClampAmmo();
         SyncWeaponAnimation();
@@ -251,9 +260,16 @@ public class PlayerAttack : MonoBehaviour
         observedWeapon = currentWeapon;
         attackHeld = false; // require a fresh press when switching slots
         CancelReload(); // interrupted reload does not grant ammo
+
+        // Changing weapon immediately clears both ranged reload and attack cooldown.
+        nextAttackTime = 0f;
+        attackTimer = 0f;
+        lastAttackFrame = -1;
+
         ResetAttackAnimations();
         ResetAnimTrigger(AnimRangedReload);
-        // Keep the existing attack deadline so switching cannot bypass cooldown.
+        SetAnimBool(AnimRangedIsReloading, false); // legacy Animator compatibility
+        SyncWeaponAnimation(); // immediately update isReload / isAttack UI parameters
     }
 
     public void SetFacingDirection(Vector3 direction)
@@ -293,6 +309,8 @@ public class PlayerAttack : MonoBehaviour
                     Debug.LogWarning("PlayerAttack: No aiming camera assigned.", this);
                     return false;
                 }
+                // The damage formula uses magazine rounds BEFORE firing this shot.
+                int ammoBeforeShot = rangedCurrentAmmo;
                 rangedCurrentAmmo--;
                 RegisterAttack(rangedCooldown);
                 PlayRangedAttackAnimation();
@@ -304,7 +322,10 @@ public class PlayerAttack : MonoBehaviour
                     );
                 }
 
-                GunAttack(cam, screenPosition);
+                // Aim/damage use the pre-kick direction; recoil is applied after firing.
+                GunAttack(cam, screenPosition, ammoBeforeShot);
+                if (playerLook != null)
+                    playerLook.AddGunRecoil(rangedRecoilAngle);
                 return true;
 
             case WeaponType.Melee:
@@ -390,7 +411,7 @@ public class PlayerAttack : MonoBehaviour
     }
 
     // -------- Damage detection: original two-ray gun and melee sector --------
-    private void GunAttack(Camera cam, Vector2 screenPosition)
+    private void GunAttack(Camera cam, Vector2 screenPosition, int ammoBeforeShot)
     {
         Ray cursorRay = cam.ScreenPointToRay(screenPosition);
         if (!FirstHit(cursorRay, cameraRayDistance, rangedHitMask, out RaycastHit aimHit))
@@ -407,8 +428,28 @@ public class PlayerAttack : MonoBehaviour
         if (!FirstHit(shotRay, distance, rangedHitMask, out RaycastHit shotHit))
             return;
 
-        if (DamageUtility.IsEnemy(shotHit.collider))
-            DamageUtility.ApplyDamage(shotHit.collider.gameObject, rangedDamage);
+        EnemyBase enemy = shotHit.collider.GetComponentInParent<EnemyBase>();
+        if (enemy != null)
+        {
+            float actualDamage = dynamicDifficulty != null && dynamicDifficulty.isActiveAndEnabled
+                ? dynamicDifficulty.CalculateRangedDamage(rangedDamage, ammoBeforeShot)
+                : rangedDamage;
+            DamageEnemyAndRewardKill(enemy, actualDamage);
+        }
+    }
+
+    // Only count a kill when this specific attack takes a living EnemyBase to dead.
+    // This avoids healing when an enemy dies to the environment or another enemy.
+    private void DamageEnemyAndRewardKill(EnemyBase enemy, float damage)
+    {
+        if (enemy == null || enemy.IsDead || damage <= 0f) return;
+        DamageUtility.ApplyDamage(enemy.gameObject, damage);
+
+        if (enemy != null && enemy.IsDead &&
+            dynamicDifficulty != null && dynamicDifficulty.isActiveAndEnabled)
+        {
+            dynamicDifficulty.RewardEnemyKill();
+        }
     }
 
     private bool FirstHit(Ray ray, float distance, LayerMask mask, out RaycastHit closest)
@@ -458,7 +499,10 @@ public class PlayerAttack : MonoBehaviour
                 Vector3.Angle(facing, offset) > meleeAngle * 0.5f) continue;
 
             hitEnemies.Add(enemy);
-            DamageUtility.ApplyDamage(enemy.gameObject, meleeDamage);
+            float actualDamage = dynamicDifficulty != null && dynamicDifficulty.isActiveAndEnabled
+                ? dynamicDifficulty.CalculateMeleeDamage(meleeDamage)
+                : meleeDamage;
+            DamageEnemyAndRewardKill(enemy, actualDamage);
         }
     }
 

@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 1010}
   - component: {fileID: 1011}
   - component: {fileID: 1013}
+  - component: {fileID: 3483203029973482308}
+  - component: {fileID: 1133994972101438151}
   m_Layer: 0
   m_Name: Enemy_Boss
   m_TagString: Enemies
@@ -124,8 +126,8 @@ MonoBehaviour:
   hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
   hitFlashDuration: 0.15
   hitFlashRenderer: {fileID: 1008}
-  maxHealth: 1200
-  currentHealth: 1200
+  maxHealth: 600
+  currentHealth: 600
   moveSpeed: 3
   turnSpeed: 300
   initialFacing: {x: 1, y: 0, z: 0}
@@ -218,6 +220,50 @@ MonoBehaviour:
   onBossEngaged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3483203029973482308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa9e63c143b4b1f4c8eb2bdf96f9cdab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FinalDemo.VFX.EnemyHitVFX
+  hitEffectPrefab: {fileID: 2586524361290401500, guid: 791b2b5a59a0c0e4fb59ae307bdc9fc3, type: 3}
+  deathEffectPrefab: {fileID: 6112448144229824316, guid: c63a0ddf9dca28a46889c35450509136, type: 3}
+  useColliderCenter: 1
+  spawnOffset: {x: 0, y: 1, z: 0}
+--- !u!114 &1133994972101438151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43437a6f22f344eea119b61975dc075a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FinalDemo.Enemies.BossFlyingMinionSpawner
+  flyingMinionPrefab: {fileID: 1013, guid: 0e045d64b83a4b3ba075b8fc9824eb48, type: 3}
+  bossEnemy: {fileID: 0}
+  clearMinionsOnBossDeath: 0
+  autoSummon: 1
+  initialDelay: 4
+  summonInterval: 12
+  minionsPerWave: 3
+  maxAliveMinions: 8
+  spawnPoints: []
+  spawnRadiusMin: 2
+  spawnRadiusMax: 4
+  spawnHeight: 1.8
+  spawnClearance: 0.4
+  spawnBlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &1003
 GameObject:
   m_ObjectHideFlags: 0
@@ -340,7 +386,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: dd8573f6eba5478491b8bb6a567ccee8, type: 2}
+  - {fileID: 2100000, guid: 0a65ac8623222c6438dfa76a8cce42f5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

@@ -113,6 +113,7 @@ GameObject:
   - component: {fileID: 7180336369462836001}
   - component: {fileID: 2349728091412349115}
   - component: {fileID: 4987130818644780023}
+  - component: {fileID: 8265304065429864658}
   m_Layer: 0
   m_Name: Player
   m_TagString: Players
@@ -411,6 +412,15 @@ MonoBehaviour:
   cameraTransform: {fileID: 3074540058653700145}
   mouseSensitivity: 0.1
   pitchLimit: 80
+  recoilFrequency: 3.5
+  recoilDamping: 0.72
+  enableHeadBob: 1
+  bobFrequency: 1.75
+  bobVerticalAmplitude: 0.045
+  bobHorizontalAmplitude: 0.03
+  bobRollAngle: 0.6
+  bobSmoothness: 10
+  bobMinSpeed: 0.2
   playerHealth: {fileID: 0}
   currentSpeed: 0
 --- !u!114 &2619752246480319667
@@ -441,6 +451,7 @@ MonoBehaviour:
   rangedCurrentAmmo: 12
   rangedStorageAmmo: 60
   rangedReloadTime: 1500
+  rangedRecoilAngle: 5
   cameraRayDistance: 200
   rangedHitMask:
     serializedVersion: 2
@@ -566,6 +577,23 @@ MonoBehaviour:
   onAmmoAdded:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &8265304065429864658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 562443862536881783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2dfcb9688eec9f64b825946475631336, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerDynamicDifficulty
+  BaseDamageAmplifier: 0.3
+  DynamicDamageAmplifier: 0.7
+  RangedAttackLowAmmoAmplifier: 2
+  MeleeAttackLowHealthAmplifier: 5
+  HealthRewardAmplifier: 0.03
 --- !u!1 &1074665867159917755
 GameObject:
   m_ObjectHideFlags: 0
@@ -2313,10 +2341,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1418798110048619385}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 175}
+  m_SizeDelta: {x: 350, y: 350}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8662571073802668385
 CanvasRenderer:
@@ -2346,7 +2374,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 78cd65838a314a64d9a697debc6b0dc5, type: 3}
+  m_Sprite: {fileID: 68804890, guid: ea380444b485c7a43b0ec46179fbacef, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

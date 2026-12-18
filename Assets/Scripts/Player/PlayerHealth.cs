@@ -9,6 +9,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     [SerializeField] private float currentHealth;
 
     private bool isDead = false;
+    private PlayerDynamicDifficulty dynamicDifficulty;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth => currentHealth;
@@ -27,6 +28,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     private void Awake()
     {
         currentHealth = maxHealth;
+        dynamicDifficulty = GetComponent<PlayerDynamicDifficulty>();
     }
 
     private void Start()
@@ -40,11 +42,16 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (isDead || amount <= 0f)
             return;
 
+        // Scale damage at the moment of impact (never alter incoming attacker data).
+        float actualDamage = dynamicDifficulty != null && dynamicDifficulty.isActiveAndEnabled
+            ? dynamicDifficulty.CalculateIncomingDamage(amount)
+            : amount;
+
         currentHealth = Mathf.Max(
-            0f, currentHealth - amount
+            0f, currentHealth - actualDamage
         );
 
-        Debug.Log("Player took " + amount + " damage");
+        Debug.Log("Player took " + actualDamage + " damage");
         Debug.Log("Current HP: " + currentHealth);
 
         onHealthChanged.Invoke(currentHealth, maxHealth);

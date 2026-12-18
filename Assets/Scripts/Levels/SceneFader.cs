@@ -41,13 +41,12 @@ public class SceneFader : MonoBehaviour
         public float rangedRange;
         public float rangedCooldown;
         public float rangedReloadTime;
+        public float rangedRecoilAngle;
         public bool rangedIsAuto;
         public int rangedTotalAmmo;
         public int rangedCurrentAmmo;
         public int rangedStorageAmmo;
         public int rangedWeaponSkin;
-
-        public WeaponInventory.State inventory;
 
         // Save player properties.
         public PlayerData(PlayerHealth playerHealth, PlayerAttack attack)
@@ -66,15 +65,12 @@ public class SceneFader : MonoBehaviour
             rangedRange = attack.rangedRange;
             rangedCooldown = attack.rangedCooldown;
             rangedReloadTime = attack.rangedReloadTime;
+            rangedRecoilAngle = attack.rangedRecoilAngle;
             rangedIsAuto = attack.rangedIsAuto;
             rangedTotalAmmo = attack.rangedTotalAmmo;
             rangedCurrentAmmo = attack.rangedCurrentAmmo;
             rangedStorageAmmo = attack.rangedStorageAmmo;
             rangedWeaponSkin = attack.rangedWeaponSkin;
-
-            WeaponInventory weapons = attack.GetComponent<WeaponInventory>();
-            if (weapons != null)
-                inventory = weapons.CaptureState();
         }
 
         // Restore player properties.
@@ -100,14 +96,11 @@ public class SceneFader : MonoBehaviour
                 rangedReloadTime,
                 rangedWeaponSkin,
                 rangedCurrentAmmo,
-                rangedStorageAmmo
+                rangedStorageAmmo,
+                rangedRecoilAngle
             );
 
             attack.SetWeapon(currentWeapon);
-
-            WeaponInventory weapons = attack.GetComponent<WeaponInventory>();
-            if (weapons != null && inventory != null)
-                weapons.ApplyState(inventory);
         }
     }
 

@@ -185,8 +185,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa9e63c143b4b1f4c8eb2bdf96f9cdab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinalDemo.VFX.EnemyHitVFX
-  hitEffectPrefab: {fileID: 2586524361290401500, guid: 15bd1f9070827d34a9dfe34774626e61, type: 3}
-  deathEffectPrefab: {fileID: 6112448144229824316, guid: 85f7a3a4e877eea45a1fe239910eae93, type: 3}
+  hitEffectPrefab: {fileID: 2586524361290401500, guid: c6c2a9b2816e6284aaa2079af14c798b, type: 3}
+  deathEffectPrefab: {fileID: 6112448144229824316, guid: 80c9051796d01da419b532a87e423416, type: 3}
   useColliderCenter: 1
   spawnOffset: {x: 0, y: 1, z: 0}
 --- !u!1 &1003

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1010}
   - component: {fileID: 1011}
   - component: {fileID: 1013}
+  - component: {fileID: 8398471975855651719}
   m_Layer: 0
   m_Name: Enemy_Toxic
   m_TagString: Enemies
@@ -183,6 +184,22 @@ MonoBehaviour:
   deathCloudWarning: 0.4
   deathCloudDuration: 3
   deathCloudDamage: 4
+--- !u!114 &8398471975855651719
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa9e63c143b4b1f4c8eb2bdf96f9cdab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FinalDemo.VFX.EnemyHitVFX
+  hitEffectPrefab: {fileID: 2586524361290401500, guid: c6c2a9b2816e6284aaa2079af14c798b, type: 3}
+  deathEffectPrefab: {fileID: 6112448144229824316, guid: 80c9051796d01da419b532a87e423416, type: 3}
+  useColliderCenter: 1
+  spawnOffset: {x: 0, y: 1, z: 0}
 --- !u!1 &1003
 GameObject:
   m_ObjectHideFlags: 0
@@ -305,7 +322,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 6a68e203577c4432b0ad225462f52438, type: 2}
+  - {fileID: 2100000, guid: 4f391665bcef14d4590f5011799f3cec, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
